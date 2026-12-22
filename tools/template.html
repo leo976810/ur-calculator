@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>都更室內分回速算（臺北市）</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --card: #fff; --ink: #1f2328; --muted: #6b6f76; --line: #e3e0da;
+    --accent: #1d5c4d; --accent-soft: #e6f0ec; --warn-bg: #fff6d6; --warn-ink: #7a5a00;
+    --err-bg: #fde8e6; --err-ink: #a3261b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 48px; }
+  header h1 { font-size: 1.35rem; margin: 6px 0 2px; }
+  header p { margin: 0; color: var(--muted); font-size: .85rem; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; margin-top: 14px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .no { background: var(--accent); color: #fff; border-radius: 50%; width: 24px; height: 24px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; }
+  .row { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: #fcfbf9; }
+  .row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+    font-weight: 600; font-size: .9rem; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  label { display: block; font-size: .8rem; color: var(--muted); }
+  input, select { width: 100%; font: inherit; padding: 8px 9px; border: 1px solid #cfcac2;
+    border-radius: 8px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .inline { display: flex; gap: 6px; align-items: center; }
+  .inline > * { flex: 1; }
+  .inline .slash { flex: 0 0 auto; color: var(--muted); }
+  button { font: inherit; border: 1px solid var(--accent); color: var(--accent); background: #fff;
+    border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.small { padding: 4px 9px; font-size: .82rem; }
+  button.ghost { border-color: var(--line); color: var(--muted); }
+  .lookup { margin-top: 8px; font-size: .88rem; padding: 7px 9px; border-radius: 8px; background: var(--accent-soft); }
+  .lookup.none { background: #f0eeea; color: var(--muted); }
+  .note { font-size: .82rem; margin-top: 6px; padding: 6px 9px; border-radius: 8px; }
+  .note.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .note.err { background: var(--err-bg); color: var(--err-ink); font-weight: 600; }
+  .note.info { background: #eef2f6; color: #34495e; }
+  .calc { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+  .calc b { color: var(--ink); }
+  .hidden { display: none !important; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: .95rem; color: var(--ink); }
+  .check input { width: auto; transform: scale(1.25); }
+  ul.cond { margin: 6px 0 0; padding-left: 20px; font-size: .82rem; color: var(--muted); }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .summary div { background: #f6f4f0; border-radius: 10px; padding: 8px; text-align: center; }
+  .summary small { display: block; color: var(--muted); font-size: .75rem; }
+  .summary b { font-size: 1.05rem; }
+  .scen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .sc { border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+  .sc h3 { margin: 0; font-size: .9rem; color: var(--muted); font-weight: 600; }
+  .sc .price { font-size: .8rem; color: var(--muted); }
+  .sc .big { font-size: 2rem; font-weight: 800; color: var(--accent); line-height: 1.15; margin: 6px 0 0; }
+  .sc .big small { font-size: .85rem; font-weight: 600; }
+  .sc dl { margin: 8px 0 0; font-size: .85rem; text-align: left; }
+  .sc dl div { display: flex; justify-content: space-between; border-top: 1px dashed var(--line); padding: 3px 0; }
+  .sc dt { color: var(--muted); }
+  .sc dd { margin: 0; font-weight: 600; }
+  details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .steps { font-size: .85rem; }
+  .steps h4 { margin: 10px 0 4px; font-size: .9rem; }
+  .steps ol { margin: 0; padding-left: 20px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  footer { margin-top: 18px; font-size: .78rem; color: var(--muted); }
+  footer ul { padding-left: 18px; margin: 6px 0; }
+  textarea.copybox { width: 100%; height: 160px; font-size: .8rem; margin-top: 8px; }
+  @media (max-width: 420px) { .summary b { font-size: .95rem; } .sc .big { font-size: 1.8rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>都更室內分回速算</h1>
+    <p>臺北市 · 分區資料版本 __DATA_VERSION__ · 僅供初步估算</p>
+  </header>
+
+  <!-- ① 土地 -->
+  <section class="card">
+    <h2><span class="no">1</span>土地（依土地權狀填寫）</h2>
+    <div id="lands"></div>
+    <button id="addLand" class="small">＋ 新增一筆土地</button>
+  </section>
+
+  <!-- ② 建物 -->
+  <section class="card">
+    <h2><span class="no">2</span>建物（只填主建物面積）</h2>
+    <div id="blds"></div>
+    <button id="addBld" class="small">＋ 新增一筆建物</button>
+    <div class="calc" id="bldTotal"></div>
+  </section>
+
+  <!-- ③ 獎勵 -->
+  <section class="card">
+    <h2><span class="no">3</span>容積獎勵</h2>
+    <div class="grid">
+      <div><label>基準</label><input value="1" disabled></div>
+      <div><label>都更獎勵（法定上限 0.5，實際依審議核給）</label><input id="urb" type="number" step="0.01" min="0" value="0.5" inputmode="decimal"></div>
+      <div><label>防災獎勵</label><input id="disVal" type="number" step="0.01" min="0" value="0.3" inputmode="decimal"></div>
+    </div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="dis" checked> 符合防災型都更</label>
+    <ul class="cond">
+      <li>更新單元基地面積 ≥ 1,000㎡（可建築用地）</li>
+      <li>民國 63/2/15 前申請建照並領有使照，或耐震評估 ID 值 &lt; 0.35</li>
+      <li>於 118/3/28 前提出申請；新建物須符合耐震、綠建築、智慧建築等條件</li>
+    </ul>
+    <div class="calc" id="bonusLine"></div>
+    <div id="bonusWarn"></div>
+  </section>
+
+  <!-- ④ 房價 -->
+  <section class="card">
+    <h2><span class="no">4</span>預估新成屋房價（萬/坪）</h2>
+    <div class="grid">
+      <div><label>保守</label><input id="p0" type="number" step="1" min="0" inputmode="decimal" placeholder="例：120"></div>
+      <div><label>一般</label><input id="p1" type="number" step="1" min="0" inputmode="decimal" placeholder="例：135"></div>
+      <div><label>樂觀</label><input id="p2" type="number" step="1" min="0" inputmode="decimal" placeholder="例：150"></div>
+    </div>
+    <div class="grid" style="margin-top:8px">
+      <div><label>指定分配比（選填，例如建商已開條件，單位 %）</label><input id="manRatio" type="number" step="0.1" min="0" max="100" inputmode="decimal" placeholder="空白＝不使用"></div>
+    </div>
+  </section>
+
+  <!-- ⑤ 結果 -->
+  <section class="card">
+    <h2><span class="no">5</span>估算結果</h2>
+    <div class="summary">
+      <div><small>土地持分</small><b id="sHold">–</b></div>
+      <div><small>可產生容積</small><b id="sCap">–</b></div>
+      <div><small>現有主建物</small><b id="sMain">–</b></div>
+    </div>
+    <div id="resWarn"></div>
+    <div class="scen" id="scen"></div>
+    <details id="why">
+      <summary>為什麼是這個分配比？（計算過程）</summary>
+      <div class="steps" id="steps"></div>
+    </details>
+    <div class="actions">
+      <button class="primary" id="copyBtn">複製結果（可貼到 LINE）</button>
+      <button class="ghost" id="resetBtn">全部清除</button>
+    </div>
+    <div id="copyMsg" class="calc"></div>
+    <textarea id="copyBox" class="copybox hidden" readonly></textarea>
+  </section>
+
+  <!-- 進階設定 -->
+  <section class="card">
+    <details id="adv">
+      <summary>進階設定（預設值來自 6 份投報校準）</summary>
+      <div class="grid" style="margin-top:10px">
+        <div><label>營建單價（萬/坪）</label><input id="aBuild" type="number" step="0.5" value="28" inputmode="decimal"></div>
+        <div><label>防災型營建加價（萬/坪）</label><input id="aDisBuild" type="number" step="0.5" value="2" inputmode="decimal"></div>
+        <div><label>建商毛利率（%）</label><input id="aM" type="number" step="0.5" value="16" inputmode="decimal"></div>
+        <div><label>連動費率（%，管理＋銷售＋稅什）</label><input id="aK" type="number" step="0.5" value="10" inputmode="decimal"></div>
+        <div><label>固定成本係數</label><input id="aCoef" type="number" step="0.01" value="1.34" inputmode="decimal"></div>
+        <div><label>坪效（銷售坪 ÷ 容積坪）</label><input id="aEff" type="number" step="0.01" value="1.58" inputmode="decimal"></div>
+        <div><label>公設比（%）</label><input id="aPub" type="number" step="0.5" value="35" inputmode="decimal"></div>
+      </div>
+      <div class="calc">固定成本/坪 ＝ 營建單價 × 固定成本係數；分回室內坪 ＝ 分得容積坪 × 坪效 ×（1 − 公設比）。</div>
+      <div class="actions"><button class="small ghost" id="advReset">恢復預設值</button></div>
+    </details>
+  </section>
+
+  <footer>
+    <ul>
+      <li>僅供初步估算，實際以權利變換計畫或合建契約為準。</li>
+      <li>未計一樓／店面加成、容積移轉；防災獎勵以整筆持分套用。</li>
+      <li>分區資料僅供參考，正式結果以臺北市都市發展局查詢系統為準。</li>
+      <li>土地面積由臺北地政雲即時查詢帶入（需網路），以土地權狀為準；查不到或沒網路時請手動輸入。</li>
+      <li>資料出處：臺北市政府都市發展局「臺北市土地使用分區」，政府資料開放授權第1版。分區資料版本：__DATA_VERSION__。</li>
+      <li>法規依據：2026/12 查詢（都市更新條例第65條、臺北市土地使用分區管制自治條例、臺北市防災型都市更新細部計畫）。</li>
+    </ul>
+  </footer>
+</main>
+
+<script id="zdata" type="application/json">/*__ZONE_DATA__*/</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("zdata").textContent);
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- 分區表 ----------
+  const ZT = {
+    "R1": ["住一", 60], "R2": ["住二", 120], "R2-1": ["住二之一", 160], "R2-2": ["住二之二", 225],
+    "R3": ["住三", 225], "R3-1": ["住三之一", 300], "R3-2": ["住三之二", 400],
+    "R4": ["住四", 300], "R4-1": ["住四之一", 400],
+    "C1": ["商一", 360], "C2": ["商二", 630], "C3": ["商三", 560], "C4": ["商四", 800]
+  };
+  const SUFFIX_BASE = { "R2-1": "R2", "R2-2": "R2", "R3-1": "R3", "R3-2": "R3", "R4-1": "R4" };
+  const F_COND = 1, F_MAYBE = 2, F_NONRC = 4, F_ORIG = 8;
+
+  const zname = (c) => ZT[c] ? ZT[c][0] : c;
+  const needsRoad = (c) => !!SUFFIX_BASE[c] || (c && c[0] === "C");
+
+  // 依道路寬度修正容積率，回傳 [容積率, 說明]
+  function effFar(code, w) {
+    const t = ZT[code][1];
+    if (SUFFIX_BASE[code]) {
+      const b = SUFFIX_BASE[code], bf = ZT[b][1];
+      if (w === null) return [t, `未填道路寬度，暫以 ${t}% 計；面前道路 ≤ 16m 時應改以${zname(b)} ${bf}% 計`];
+      if (w <= 16) return [bf, `道路 ${w}m ≤ 16m，${zname(code)}改以${zname(b)} ${bf}% 計`];
+      return [t, `道路 ${w}m > 16m，維持 ${t}%`];
+    }
+    if (code[0] === "C") {
+      if (w === null) return [t, `未填道路寬度，暫以法定 ${t}% 計；商業區容積率不得超過「道路寬度 × 50」%，最低 300%`];
+      const f = Math.min(t, Math.max(300, w * 50));
+      return [f, f < t ? `道路 ${w}m × 50 ＝ ${w * 50}%，${f === 300 ? "低於 300% 以 300% 計" : "以此為上限"}，改以 ${f}% 計` : `道路 ${w}m，可用法定 ${t}%`];
+    }
+    return [t, ""];
+  }
+
+  // ---------- 地段資料 ----------
+  const dists = [];
+  const secByDist = {};
+  D.secs.forEach((s, i) => {
+    if (!secByDist[s[1]]) { secByDist[s[1]] = []; dists.push(s[1]); }
+    secByDist[s[1]].push(i);
+  });
+  const decoded = {};
+  function secMap(i) {
+    if (decoded[i]) return decoded[i];
+    const m = new Map();
+    let mo = 0, z = -1;
+    const enc = D.secs[i][3];
+    if (enc) for (const t of enc.split(",")) {
+      const [a, zz] = t.split(":");
+      const [d, c] = a.split("-");
+      mo += parseInt(d, 36);
+      const ch = c ? parseInt(c, 36) : 0;
+      if (zz !== undefined) z = parseInt(zz, 36);
+      m.set(mo + "-" + ch, z);
+    }
+    return (decoded[i] = m);
+  }
+
+  // ---------- 工具 ----------
+  const num = (el) => { const v = parseFloat(el.value); return isFinite(v) ? v : null; };
+  const f2 = (v) => (v === null || !isFinite(v)) ? "–" : v.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const p1 = (v) => (v === null || !isFinite(v)) ? "–" : (v * 100).toFixed(1) + "%";
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+  function note(cls, text) { return `<div class="note ${cls}">${text}</div>`; }
+
+  // ---------- 土地列 ----------
+  const zoneOpts = Object.keys(ZT).map((c) => `<option value="${c}">${ZT[c][0]}（${ZT[c][1]}%）</option>`).join("");
+  const distOpts = `<option value="">選擇行政區</option>` + dists.map((d) => `<option>${d}</option>`).join("");
+  let landSeq = 0;
+
+  function addLand() {
+    landSeq++;
+    const r = el(`
+    <div class="row land">
+      <div class="row-head"><span>土地 <span class="idx"></span></span><button class="small ghost del">刪除</button></div>
+      <div class="grid">
+        <div><label>行政區</label><select class="dist">${distOpts}</select></div>
+        <div><label>地段</label><select class="sec"><option value="">先選行政區</option></select></div>
+        <div><label>地號（母號-子號）</label>
+          <div class="inline"><input class="mo" type="number" min="0" inputmode="numeric" placeholder="母號"><span class="slash">-</span><input class="ch" type="number" min="0" inputmode="numeric" placeholder="子號" value="0"></div>
+        </div>
+      </div>
+      <div class="lookup none">輸入地段與地號後自動帶出使用分區</div>
+      <div class="lkNotes"></div>
+      <div class="grid" style="margin-top:8px">
+        <div><label>使用分區</label><select class="zsrc"><option value="auto">依地號自動判定</option>${zoneOpts}<option value="far">手動輸入容積率</option></select></div>
+        <div class="origWrap hidden"><label>計算依據</label><select class="origSel"></select></div>
+        <div class="farWrap hidden"><label>容積率（%）</label><input class="farIn" type="number" min="0" step="1" inputmode="decimal"></div>
+        <div class="roadWrap hidden"><label>面前道路寬度（m）</label><input class="road" type="number" min="0" step="0.5" inputmode="decimal" placeholder="例：12"></div>
+      </div>
+      <div class="grid" style="margin-top:8px">
+        <div><label>土地面積（㎡，輸入地號後自動帶入）</label><input class="area" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label>權利範圍（分子 / 分母）</label>
+          <div class="inline"><input class="nu" type="number" min="0" inputmode="numeric" placeholder="分子"><span class="slash">/</span><input class="de" type="number" min="0" inputmode="numeric" placeholder="分母"></div>
+        </div>
+        <div><label>&nbsp;</label><button class="small all">權利範圍：全部（1/1）</button></div>
+      </div>
+      <div class="calc areaSt"></div>
+      <div class="calc out"></div>
+      <div class="rowNotes"></div>
+    </div>`);
+    const q = (s) => r.querySelector(s);
+    q(".dist").addEventListener("change", () => {
+      const d = q(".dist").value;
+      q(".sec").innerHTML = d ? `<option value="">選擇地段</option>` + secByDist[d].map((i) => `<option value="${i}">${esc(D.secs[i][2])}</option>`).join("") : `<option value="">先選行政區</option>`;
+      recalc();
+    });
+    q(".all").addEventListener("click", () => { q(".nu").value = 1; q(".de").value = 1; recalc(); });
+    q(".area").addEventListener("input", () => { r.dataset.manual = "1"; showAreaStatus(r); });
+    q(".del").addEventListener("click", () => { r.remove(); renumber(); recalc(); });
+    r.addEventListener("input", recalc);
+    r.addEventListener("change", recalc);
+    // 新增第二筆以後：自動帶入第一筆的行政區和地段
+    const first = document.querySelector(".row.land");
+    if (first) {
+      const fd = first.querySelector(".dist").value, fs = first.querySelector(".sec").value;
+      if (fd) {
+        q(".dist").value = fd;
+        q(".sec").innerHTML = `<option value="">選擇地段</option>` + secByDist[fd].map((i) => `<option value="${i}">${esc(D.secs[i][2])}</option>`).join("");
+        q(".sec").value = fs;
+      }
+    }
+    $("lands").appendChild(r);
+    if (first && first.querySelector(".dist").value) setTimeout(() => q(".mo").focus(), 0);
+    renumber();
+    recalc();
+  }
+
+  function addBld() {
+    const r = el(`
+    <div class="row bld">
+      <div class="row-head"><span>建物 <span class="idx"></span></span><button class="small ghost del">刪除</button></div>
+      <div class="grid"><div><label>主建物面積（㎡）</label><input class="barea" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label>&nbsp;</label><div class="calc bout" style="margin-top:8px"></div></div></div>
+    </div>`);
+    r.querySelector(".del").addEventListener("click", () => { r.remove(); renumber(); recalc(); });
+    r.addEventListener("input", recalc);
+    $("blds").appendChild(r);
+    renumber();
+    recalc();
+  }
+
+  function renumber() {
+    for (const k of ["land", "bld"]) {
+      const rows = document.querySelectorAll(`.row.${k}`);
+      rows.forEach((r, i) => {
+        r.querySelector(".idx").textContent = i + 1;
+        r.querySelector(".del").classList.toggle("hidden", rows.length === 1);
+      });
+    }
+  }
+
+  // ---------- 面積：向臺北地政雲查詢（需網路） ----------
+  const AREA_API = "https://maps.land.gov.taipei/server/rest/services/Dynamic3857/LandNo/MapServer/0/query";
+  const CLOUD_URL = "https://cloud.land.gov.taipei/cloud/map/index.html";
+  const areaCache = {};
+  const pad = (n, w) => String(n).padStart(w, "0");
+
+  function showAreaStatus(r) {
+    const st = r.querySelector(".areaSt");
+    const s = r.dataset.astate;
+    const link = ` <a href="${CLOUD_URL}" target="_blank" rel="noopener">開啟地政雲 ↗</a>`;
+    const auto = r.dataset.autoArea;
+    if (s === "loading") st.innerHTML = "正在向地政雲查詢面積…（約需數秒）";
+    else if (s === "ok") {
+      const cur = parseFloat(r.querySelector(".area").value);
+      st.innerHTML = r.dataset.manual === "1" && cur !== +auto
+        ? `已手動修改面積（地政雲查詢為 ${(+auto).toLocaleString("zh-TW")} ㎡）`
+        : `面積 ${(+auto).toLocaleString("zh-TW")} ㎡ 由地政雲查詢帶入，以權狀為準，可自行修改`;
+    }
+    else if (s === "none") st.innerHTML = "地政雲查無此地號面積，請依權狀手動輸入。" + link;
+    else if (s === "fail") st.innerHTML = "無法連線地政雲（可能沒有網路），請依權狀手動輸入面積。" + link;
+    else st.innerHTML = "";
+  }
+
+  async function fetchArea(r, key, code, mo, ch) {
+    r.dataset.astate = "loading"; showAreaStatus(r);
+    let area;
+    try {
+      if (key in areaCache) area = areaCache[key];
+      else {
+        const where = `AA48='${pad(code, 4)}' AND AA49='${pad(mo, 4)}${pad(ch, 4)}'`;
+        const url = `${AREA_API}?where=${encodeURIComponent(where)}&outFields=AA10&returnGeometry=false&f=json`;
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 15000);
+        const res = await fetch(url, { signal: ctl.signal });
+        clearTimeout(timer);
+        const j = await res.json();
+        if (j.error) throw new Error("api");
+        const f = (j.features || [])[0];
+        area = f && f.attributes && isFinite(f.attributes.AA10) ? +f.attributes.AA10 : null;
+        areaCache[key] = area;
+      }
+    } catch (e) {
+      if (r.dataset.akey === key) { r.dataset.astate = "fail"; showAreaStatus(r); }
+      return;
+    }
+    if (r.dataset.akey !== key) return;          // 使用者已改成別的地號
+    if (area === null) { r.dataset.astate = "none"; showAreaStatus(r); return; }
+    r.dataset.autoArea = area;
+    r.dataset.astate = "ok";
+    const inp = r.querySelector(".area");
+    if (r.dataset.manual !== "1" || inp.value === "") { inp.value = area; r.dataset.manual = ""; }
+    showAreaStatus(r);
+    recalc();
+  }
+
+  // 解析一筆土地，回傳計算所需資料
+  function evalLand(r) {
+    const q = (s) => r.querySelector(s);
+    const out = { hold: null, far: null, code: null, label: "", notes: [] };
+    const secI = q(".sec").value, mo = q(".mo").value.trim(), ch = q(".ch").value.trim() || "0";
+    let zi = null;
+    const lk = q(".lookup");
+    let lkNotes = "";
+    if (secI !== "" && mo !== "") {
+      const z = secMap(+secI).get(parseInt(mo, 10) + "-" + parseInt(ch, 10));
+      const code = D.secs[+secI][0];
+      const akey = `${code}|${parseInt(mo, 10)}|${parseInt(ch, 10)}`;
+      if (r.dataset.akey !== akey) {
+        r.dataset.akey = akey;
+        r.dataset.manual = "";
+        clearTimeout(r._at);
+        r._at = setTimeout(() => fetchArea(r, akey, code, parseInt(mo, 10), parseInt(ch, 10)), 400);
+      }
+      const url = `https://zonemap.udd.gov.taipei/ZoneMapOP/?value=${code}&value1=${parseInt(mo, 10)}&value2=${parseInt(ch, 10)}`;
+      if (z === undefined) {
+        lk.className = "lookup none";
+        lk.innerHTML = `查無此地號（可能為新分割地號或資料尚未更新），請手動選擇分區。 <a href="${url}" target="_blank" rel="noopener">官方核對 ↗</a>`;
+      } else {
+        zi = z;
+        lk.className = "lookup";
+        lk.innerHTML = `分區：<b>${esc(D.zones[z][0])}</b> <a href="${url}" target="_blank" rel="noopener">官方核對 ↗</a>`;
+        const f = D.zones[z][3];
+        if (f & F_NONRC) lkNotes += note("warn", "此筆不是一般住宅區或商業區，請手動選擇分區或輸入容積率。");
+        if (f & F_MAYBE) lkNotes += note("warn", "此筆可能有一部分屬於其他分區（「但是否在…」），請按「官方核對」確認。");
+        if (f & F_COND) lkNotes += note("warn", "此筆分區有附帶條件（如(特)、(遷)、依都市計畫說明書規定），請核對。");
+      }
+    } else {
+      lk.className = "lookup none";
+      lk.textContent = "輸入地段與地號後自動帶出使用分區和面積";
+      if (r.dataset.akey) { r.dataset.akey = ""; r.dataset.astate = ""; showAreaStatus(r); }
+    }
+    q(".lkNotes").innerHTML = lkNotes;
+
+    // 決定分區
+    const src = q(".zsrc").value;
+    let code = null, far = null, reason = "";
+    const origWrap = q(".origWrap"), origSel = q(".origSel");
+    origWrap.classList.add("hidden");
+    if (src === "auto") {
+      if (zi !== null) {
+        const [, p, o, f] = D.zones[zi];
+        if (p && (f & F_ORIG)) {
+          const want = `${o}|${p}`;
+          if (origSel.dataset.k !== want) {
+            origSel.innerHTML = `<option value="${o}">以原分區 ${zname(o)} 計（保守）</option><option value="${p}">以變更後 ${zname(p)} 計</option>`;
+            origSel.dataset.k = want;
+          }
+          origWrap.classList.remove("hidden");
+          code = origSel.value;
+          out.notes.push(note("warn", `此筆原屬${zname(o)}，變更為${zname(p)}須依都市計畫規定辦理（通常需回饋）。預設以原分區計，可在「計算依據」切換。`));
+        } else if (p) code = p;
+      }
+    } else if (src === "far") {
+      far = num(q(".farIn"));
+    } else code = src;
+
+    q(".farWrap").classList.toggle("hidden", src !== "far");
+    const showRoad = code && needsRoad(code);
+    q(".roadWrap").classList.toggle("hidden", !showRoad);
+    if (code) {
+      const w = showRoad ? num(q(".road")) : null;
+      [far, reason] = effFar(code, w);
+      out.code = code;
+      const shown = SUFFIX_BASE[code] && far === ZT[SUFFIX_BASE[code]][1] && far !== ZT[code][1] ? SUFFIX_BASE[code] : code;
+      out.label = `${zname(shown)} ${far}%`;
+      if (reason) out.notes.push(note(w === null ? "warn" : "info", reason));
+    } else if (far !== null) {
+      out.label = `容積率 ${far}%`;
+    }
+    out.far = far;
+
+    // 持分
+    const area = num(q(".area")), nu = num(q(".nu")), de = num(q(".de"));
+    if (area !== null && nu !== null && de) {
+      if (nu > de) out.notes.push(note("err", "權利範圍的分子大於分母，請檢查。"));
+      out.hold = area * nu / de * 0.3025;
+    }
+    if (far === null && (area !== null)) out.notes.push(note("err", "尚未決定容積率：請輸入地號，或手動選擇分區。"));
+
+    q(".out").innerHTML = out.hold !== null
+      ? `持分 <b>${f2(out.hold)}</b> 坪` + (far !== null ? `　× ${far}% ＝ 基準容積 <b>${f2(out.hold * far / 100)}</b> 坪` : "")
+      : "";
+    q(".rowNotes").innerHTML = out.notes.join("");
+    return out;
+  }
+
+  // ---------- 主計算 ----------
+  const ADV = { aBuild: 28, aDisBuild: 2, aM: 16, aK: 10, aCoef: 1.34, aEff: 1.58, aPub: 35 };
+  const SCN = ["保守", "一般", "樂觀"];
+  let last = null;
+
+  function recalc() {
+    const lands = [...document.querySelectorAll(".row.land")].map(evalLand);
+    let hold = 0, base = 0, okLand = lands.length > 0;
+    const zoneLabels = [];
+    for (const l of lands) {
+      if (l.hold === null || l.far === null) { okLand = false; continue; }
+      hold += l.hold; base += l.hold * l.far / 100;
+      if (!zoneLabels.includes(l.label)) zoneLabels.push(l.label);
+    }
+    let main = 0, okB = false;
+    document.querySelectorAll(".row.bld").forEach((r) => {
+      const a = num(r.querySelector(".barea"));
+      r.querySelector(".bout").innerHTML = a !== null ? `＝ <b>${f2(a * 0.3025)}</b> 坪` : "";
+      if (a !== null && a > 0) { main += a * 0.3025; okB = true; }
+    });
+    $("bldTotal").innerHTML = okB ? `主建物合計 <b>${f2(main)}</b> 坪` : "";
+
+    // 獎勵
+    const urb = num($("urb")) || 0;
+    const disOn = $("dis").checked;
+    $("disVal").disabled = !disOn;
+    const dis = disOn ? (num($("disVal")) || 0) : 0;
+    const mult = 1 + urb + dis;
+    $("bonusLine").innerHTML = `獎勵後倍數：1 ＋ ${urb} ＋ ${dis} ＝ <b>${mult.toFixed(2)}</b> 倍`;
+    let bw = "";
+    if (urb > 0.5) bw += note("err", "都更獎勵超過 0.5：超過都市更新條例第65條「1.5 倍基準容積」上限。");
+    if (mult > 2.0001) bw += note("err", "總倍數超過 2.0：超過防災型都更「2 倍基準容積」合計上限。");
+    $("bonusWarn").innerHTML = bw;
+
+    // 進階參數
+    const A = {};
+    for (const k in ADV) { const v = num($(k)); A[k] = v === null ? ADV[k] : v; }
+    const build = A.aBuild + (disOn ? A.aDisBuild : 0);
+    const fix = build * A.aCoef;
+    const k = A.aK / 100, m = A.aM / 100;
+    const inC = A.aEff * (1 - A.aPub / 100);   // 容積坪 → 室內坪
+
+    const cap = okLand ? base * mult : null;
+    $("sHold").textContent = okLand ? f2(hold) + " 坪" : "–";
+    $("sCap").textContent = okLand ? f2(cap) + " 坪" : "–";
+    $("sMain").textContent = okB ? f2(main) + " 坪" : "–";
+
+    const scen = [];
+    [0, 1, 2].forEach((i) => {
+      const P = num($("p" + i));
+      if (P === null || P <= 0) return;
+      const s = fix / ((1 - k - m) * P);
+      scen.push({ name: SCN[i], P, s, ratio: 1 - s });
+    });
+    const mr = num($("manRatio"));
+    if (mr !== null) scen.push({ name: "指定", P: null, s: null, ratio: mr / 100 });
+
+    let rw = "";
+    if (!okLand) rw += note("info", "請完成土地資料（地號或分區、面積、權利範圍）。");
+    if (!okB) rw += note("info", "請填主建物面積，才能比較「多幾坪」與「1 坪換幾坪」。");
+    if (!scen.length) rw += note("info", "請輸入至少一個房價（或指定分配比）。");
+    if (1 - k - m <= 0) rw += note("err", "連動費率＋毛利率 ≥ 100%，請檢查進階設定。");
+    $("resWarn").innerHTML = rw;
+
+    const cards = scen.map((sc) => {
+      const bad = sc.ratio <= 0 || !isFinite(sc.ratio);
+      const indoor = cap !== null && !bad ? cap * sc.ratio * inC : null;
+      sc.indoor = indoor;
+      sc.diff = indoor !== null && okB ? indoor - main : null;
+      sc.times = indoor !== null && okB ? indoor / main : null;
+      return `<div class="sc">
+        <h3>${sc.name}</h3>
+        <div class="price">${sc.P !== null ? sc.P + " 萬/坪" : "指定分配比"}</div>
+        <div class="big">${sc.times !== null ? f2(sc.times) : "–"}<small> 倍</small></div>
+        <div class="price">1 坪換幾坪</div>
+        ${bad ? note("err", "此房價下建商無利可圖，分配比無法成立") : ""}
+        <dl>
+          <div><dt>地主分配比</dt><dd>${bad ? "–" : p1(sc.ratio)}</dd></div>
+          <div><dt>分回室內坪</dt><dd>${f2(indoor)}</dd></div>
+          <div><dt>比現在多</dt><dd>${f2(sc.diff)}</dd></div>
+        </dl>
+      </div>`;
+    });
+    $("scen").innerHTML = cards.join("");
+
+    // 計算過程
+    let st = `<h4>共同條件</h4><ol>
+      <li>土地持分 ${f2(okLand ? hold : null)} 坪；分區 ${esc(zoneLabels.join("、") || "–")}</li>
+      <li>可產生容積 ＝ Σ(持分 × 容積率) ${f2(okLand ? base : null)} 坪 × 獎勵倍數 ${mult.toFixed(2)} ＝ <b>${f2(cap)}</b> 坪</li>
+      <li>營建單價 ${build} 萬/坪${disOn ? `（含防災加價 ${A.aDisBuild}）` : ""} × 固定成本係數 ${A.aCoef} ＝ 每坪固定成本 <b>${f2(fix)}</b> 萬</li>
+      <li>建商要拿到的價值，扣掉連動費用 ${A.aK}% 和毛利 ${A.aM}% 後，要剛好等於固定成本</li>
+    </ol>`;
+    scen.filter((x) => x.P !== null).forEach((x) => {
+      st += `<h4>${x.name}（${x.P} 萬/坪）</h4><ol>
+        <li>共同負擔比 ＝ 每坪固定成本 ${f2(fix)} ÷ [(1 − ${A.aK}% − ${A.aM}%) × 房價 ${x.P}] ＝ <b>${p1(x.s)}</b></li>
+        <li>地主分配比 ＝ 1 − ${p1(x.s)} ＝ <b>${p1(x.ratio)}</b></li>
+        <li>分回室內坪 ＝ ${f2(cap)} × ${p1(x.ratio)} × 坪效 ${A.aEff} ×（1 − 公設比 ${A.aPub}%）＝ <b>${f2(x.indoor)}</b> 坪</li>
+      </ol>`;
+    });
+    st += `<p class="calc">房價越高，每坪價值越高，同樣的成本占比就越低，地主分得越多。</p>`;
+    $("steps").innerHTML = st;
+
+    last = { okLand, okB, hold, cap, main, mult, urb, dis, zoneLabels, scen };
+  }
+
+  // ---------- 複製 ----------
+  function copyText() {
+    if (!last || !last.okLand) return "";
+    const L = last;
+    let t = "【都更室內分回速算】\n";
+    t += `土地持分：${f2(L.hold)} 坪（${L.zoneLabels.join("、")}）\n`;
+    if (L.okB) t += `現有主建物：${f2(L.main)} 坪\n`;
+    t += `獎勵倍數：${L.mult.toFixed(2)}（都更 ${L.urb}${L.dis ? "＋防災 " + L.dis : ""}）\n`;
+    t += `可產生容積：${f2(L.cap)} 坪\n`;
+    for (const s of L.scen) {
+      const head = s.P !== null ? `${s.name} ${s.P}萬/坪` : "指定分配比";
+      if (!(s.ratio > 0)) { t += `・${head}：分配比無法成立\n`; continue; }
+      t += `・${head}：分配比 ${p1(s.ratio)}，分回室內約 ${f2(s.indoor)} 坪`;
+      if (L.okB) t += `，多 ${f2(s.diff)} 坪，1 坪換 ${f2(s.times)} 坪`;
+      t += "\n";
+    }
+    t += "※ 僅供初步估算，實際以權利變換或合建契約為準；未計一樓／店面加成。";
+    return t;
+  }
+  $("copyBtn").addEventListener("click", async () => {
+    const t = copyText();
+    const box = $("copyBox");
+    if (!t) { $("copyMsg").textContent = "請先完成土地資料。"; return; }
+    box.value = t;
+    try {
+      await navigator.clipboard.writeText(t);
+      $("copyMsg").textContent = "已複製，可以直接貼到 LINE。";
+      box.classList.add("hidden");
+    } catch (e) {
+      box.classList.remove("hidden");
+      box.focus(); box.select();
+      $("copyMsg").textContent = "瀏覽器不允許自動複製，請長按下方文字全選後複製。";
+    }
+  });
+
+  $("resetBtn").addEventListener("click", () => { if (confirm("確定清除所有輸入？")) location.reload(); });
+  $("advReset").addEventListener("click", () => { for (const k in ADV) $(k).value = ADV[k]; recalc(); });
+  $("addLand").addEventListener("click", addLand);
+  $("addBld").addEventListener("click", addBld);
+  document.querySelectorAll("#urb,#disVal,#dis,#p0,#p1,#p2,#manRatio," + Object.keys(ADV).map((k) => "#" + k).join(","))
+    .forEach((e) => { e.addEventListener("input", recalc); e.addEventListener("change", recalc); });
+
+  addLand();
+  addBld();
+})();
+</script>
+</body>
+</html>
