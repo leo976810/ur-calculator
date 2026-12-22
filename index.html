@@ -160,9 +160,10 @@
         <div><label>建商毛利率（%）</label><input id="aM" type="number" step="0.5" value="16" inputmode="decimal"></div>
         <div><label>連動費率（%，管理＋銷售＋稅什）</label><input id="aK" type="number" step="0.5" value="10" inputmode="decimal"></div>
         <div><label>固定成本係數</label><input id="aCoef" type="number" step="0.01" value="1.34" inputmode="decimal"></div>
-        <div><label>容積轉室內係數</label><input id="aIn" type="number" step="0.01" value="1.05" inputmode="decimal"></div>
+        <div><label>坪效（銷售坪 ÷ 容積坪）</label><input id="aEff" type="number" step="0.01" value="1.58" inputmode="decimal"></div>
+        <div><label>公設比（%）</label><input id="aPub" type="number" step="0.5" value="35" inputmode="decimal"></div>
       </div>
-      <div class="calc">固定成本/坪 ＝ 營建單價 × 固定成本係數；容積轉室內係數 ＝ 坪效 1.58 ×（1 − 公設比 33.5%）。</div>
+      <div class="calc">固定成本/坪 ＝ 營建單價 × 固定成本係數；分回室內坪 ＝ 分得容積坪 × 坪效 ×（1 − 公設比）。</div>
       <div class="actions"><button class="small ghost" id="advReset">恢復預設值</button></div>
     </details>
   </section>
@@ -482,7 +483,7 @@
   }
 
   // ---------- 主計算 ----------
-  const ADV = { aBuild: 28, aDisBuild: 2, aM: 16, aK: 10, aCoef: 1.34, aIn: 1.05 };
+  const ADV = { aBuild: 28, aDisBuild: 2, aM: 16, aK: 10, aCoef: 1.34, aEff: 1.58, aPub: 35 };
   const SCN = ["保守", "一般", "樂觀"];
   let last = null;
 
@@ -521,6 +522,7 @@
     const build = A.aBuild + (disOn ? A.aDisBuild : 0);
     const fix = build * A.aCoef;
     const k = A.aK / 100, m = A.aM / 100;
+    const inC = A.aEff * (1 - A.aPub / 100);   // 容積坪 → 室內坪
 
     const cap = okLand ? base * mult : null;
     $("sHold").textContent = okLand ? f2(hold) + " 坪" : "–";
@@ -546,7 +548,7 @@
 
     const cards = scen.map((sc) => {
       const bad = sc.ratio <= 0 || !isFinite(sc.ratio);
-      const indoor = cap !== null && !bad ? cap * sc.ratio * A.aIn : null;
+      const indoor = cap !== null && !bad ? cap * sc.ratio * inC : null;
       sc.indoor = indoor;
       sc.diff = indoor !== null && okB ? indoor - main : null;
       sc.times = indoor !== null && okB ? indoor / main : null;
@@ -576,7 +578,7 @@
       st += `<h4>${x.name}（${x.P} 萬/坪）</h4><ol>
         <li>共同負擔比 ＝ 每坪固定成本 ${f2(fix)} ÷ [(1 − ${A.aK}% − ${A.aM}%) × 房價 ${x.P}] ＝ <b>${p1(x.s)}</b></li>
         <li>地主分配比 ＝ 1 − ${p1(x.s)} ＝ <b>${p1(x.ratio)}</b></li>
-        <li>分回室內坪 ＝ ${f2(cap)} × ${p1(x.ratio)} × ${A.aIn} ＝ <b>${f2(x.indoor)}</b> 坪</li>
+        <li>分回室內坪 ＝ ${f2(cap)} × ${p1(x.ratio)} × 坪效 ${A.aEff} ×（1 − 公設比 ${A.aPub}%）＝ <b>${f2(x.indoor)}</b> 坪</li>
       </ol>`;
     });
     st += `<p class="calc">房價越高，每坪價值越高，同樣的成本占比就越低，地主分得越多。</p>`;
