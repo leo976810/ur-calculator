@@ -296,7 +296,18 @@
     q(".del").addEventListener("click", () => { r.remove(); renumber(); recalc(); });
     r.addEventListener("input", recalc);
     r.addEventListener("change", recalc);
+    // 新增第二筆以後：自動帶入第一筆的行政區和地段
+    const first = document.querySelector(".row.land");
+    if (first) {
+      const fd = first.querySelector(".dist").value, fs = first.querySelector(".sec").value;
+      if (fd) {
+        q(".dist").value = fd;
+        q(".sec").innerHTML = `<option value="">選擇地段</option>` + secByDist[fd].map((i) => `<option value="${i}">${esc(D.secs[i][2])}</option>`).join("");
+        q(".sec").value = fs;
+      }
+    }
     $("lands").appendChild(r);
+    if (first && first.querySelector(".dist").value) setTimeout(() => q(".mo").focus(), 0);
     renumber();
     recalc();
   }
